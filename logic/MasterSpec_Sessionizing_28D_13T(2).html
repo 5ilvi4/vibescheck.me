@@ -1,0 +1,245 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width, initial-scale=1'/><title>MASTER SPEC v1.0 — Sessionizing → 28 Dimensions → 13 Traits</title><style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","DejaVu Sans","Noto Sans",Arial,sans-serif;line-height:1.55;color:#111;background:#fff;margin:32px}
+h1,h2,h3{line-height:1.25;margin:1.6em 0 .6em}
+h1{font-size:1.9rem} h2{font-size:1.35rem} h3{font-size:1.1rem;color:#333}
+p,li{font-size:1rem}
+.code,pre code{font-family:"SFMono-Regular","DejaVu Sans Mono",Consolas,Monaco,"Liberation Mono","Courier New",monospace}
+pre{background:#f6f8fa;border:1px solid #e5e7eb;border-radius:10px;padding:14px;overflow:auto}
+code{font-size:.95rem}
+hr{border:none;border-top:1px solid #e5e7eb;margin:28px 0}
+.small{color:#666;font-size:.9rem}
+table{width:100%;border-collapse:collapse;margin:12px 0}
+th,td{border:1px solid #e5e7eb;padding:8px;vertical-align:top;font-size:.95rem}
+th{background:#f9fafb;text-align:left}
+.kicker{color:#6b7280;font-size:1rem;margin-top:-6px}
+.toc{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px}
+blockquote{border-left:3px solid #e5e7eb;padding-left:12px;color:#374151;margin:12px 0}
+kbd{background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:2px 6px;font-family:inherit;font-size:.9rem}
+</style></head><body><h1>MASTER SPEC v1.0 — Sessionizing → 28 Dimensions → 13 Traits</h1><p class='kicker'>Best‑practice Explanation with Equations, Variable Glossary, and Copy‑Paste Prompts</p><p class='small'>Date: 2025-09-27</p><p>This document gives the authoritative, step‑by‑step specification for the pipeline: (1) Auto‑tuned Hybrid sessionizing, (2) deterministic annotation, (3) raw extraction of 28 dimensions, (4) robust within‑dyad scoring to 1–5, (5) mapping to 13 interpersonal traits, and (6) human‑facing outputs. Equations use Unicode symbols (τ, γ, Σ, ·) and braces exactly as in the chat spec. Prompts are JSON‑only to avoid drift.</p><div class='toc'><strong>Contents</strong><ol><li><a href='#step-1'>Step 1 — Auto‑Tune Sessionizer</a></li><li><a href='#step-2'>Step 2 — Sessionize (θ*)</a></li><li><a href='#step-3'>Step 3 — Session QA & Annotation</a></li><li><a href='#step-4'>Step 4 — Raw Metric Extraction</a></li><li><a href='#step-5'>Step 5 — Session EDA</a></li><li><a href='#step-6'>Step 6 — HC‑DS + Digest</a></li><li><a href='#step-7'>Step 7 — 28D Scoring</a></li><li><a href='#step-8'>Step 8 — 13T Mapping</a></li><li><a href='#step-9'>Step 9 — Session Briefs</a></li><li><a href='#step-10'>Step 10 — Final Couple Summary</a></li><li><a href='#glossary'>Global Symbol Glossary</a></li></ol></div><hr/><h2 id='step-1'>Step 1 — Auto‑Tune Sessionizer (Parameter Sweep & Selection)</h2>
+<p><strong>Goal</strong> — Evaluate a grid of parameter sets θ ∈ Θ; compute S1..S7; maximize Score(θ); select θ*.</p><h3>Equations</h3><pre><code>Inter‑message gap:
+  g_i = t_i − t_{i−1}
+
+Adaptive time threshold (local):
+  τ_i = max( τ_min, Quantile_{q_gap}{ g_{i−w}, …, g_{i−1} } )
+
+Adjacency lexical overlap (topic continuity):
+  W_i = token set (words+emojis) for message i
+  overlap_i = |W_{i−1} ∩ W_i| / max(1, |W_{i−1} ∪ W_i|)
+  s_i = 1 − overlap_i
+Two‑scale smoothing and contextual z:
+  z^{(s)}_i = ( s^{(s)}_i − μ^{(s)}_i ) / σ^{(s)}_i
+  z^{(l)}_i = ( s^{(l)}_i − μ^{(l)}_i ) / σ^{(l)}_i
+Topic valley strength (negative deviation = valley):
+  x_i = max(0, −z^{(s)}_i, −z^{(l)}_i)
+
+Turn‑taking cue:
+  switch_i = 1[ sender_i ≠ sender_{i−1} ]
+  runlen_{i−1} = consecutive same‑speaker turns up to i−1
+  lull_i = 1[ g_i > τ_turn ]
+  u_i = 1.0 if (switch_i=1 & lull_i=1)
+      = 0.5 if (switch_i=1 & runlen_{i−1} ≥ r_thr)
+      = 0 otherwise
+
+Density (tempo) drop:
+  rate_old = K / ( t_{i−K} − t_{i−2K} )
+  rate_new = K / ( t_i − t_{i−K} )
+  d_i = max( 0, (rate_old − rate_new) / max(rate_old, ε) )
+
+Per‑message boundary score:
+  S_i = w_t·1[g_i>τ_i] + w_x·x_i + w_u·u_i + w_d·d_i
+
+Boundary decision:
+  create boundary at i if S_i > γ  AND  (i − i_last_boundary) ≥ cooldown
+
+Micro‑merge (post):
+  Merge sessions with n < n_min OR duration < d_min into the nearest neighbor.
+
+Selection metrics:
+  S1 sessions/week (target 8–40)
+  S2 cohesion gain = mean(J_in) − mean(J_across)
+  S3 boundary entropy H = −Σ_r p_r log p_r, r ∈ {time, topic, turn, density, soft}
+  S4 size sanity penalties (too tiny/short discouraged)
+  S5 micro‑merge rate (prefer 5–25%)
+  S6 topic purity (within‑session entropy lower than global)
+  S7 alternation smoothness (avoid extremes)
+
+Composite (maximize):
+  Score(θ) = 0.25·z(S2) + 0.15·z(S3) + 0.15·z_b(S1) + 0.15·z_b(S4)
+            + 0.10·z_b(S5) + 0.15·z(S6) + 0.05·z_b(S7)
+
+Winner:
+  θ* = argmax_{θ∈Θ} Score(θ)</code></pre><h3>Variables & Roles</h3><table><tr><th>Symbol</th><th>Meaning</th></tr><tr><td>t_i</td><td>Timestamp (sec since epoch) of message i.</td></tr><tr><td>g_i</td><td>Inter‑message gap; lull/tempo cue.</td></tr><tr><td>τ_i</td><td>Adaptive local gap threshold; time boundary cue if g_i &gt; τ_i.</td></tr><tr><td>τ_min</td><td>Floor for τ_i.</td></tr><tr><td>q_gap</td><td>Quantile used to compute τ_i.</td></tr><tr><td>w</td><td>Window length for local gap quantile.</td></tr><tr><td>W_i</td><td>Token set (words+emojis) for message i.</td></tr><tr><td>overlap_i</td><td>Adjacency Jaccard; low overlap → topic shift.</td></tr><tr><td>s_i</td><td>Dissimilarity (1 − overlap_i).</td></tr><tr><td>z^(s)_i, z^(l)_i</td><td>Contextual z at short/long scales.</td></tr><tr><td>x_i</td><td>Topic valley strength (≥0).</td></tr><tr><td>u_i</td><td>Turn‑taking cue from switch+lull or switch+long‑run.</td></tr><tr><td>K</td><td>Window size (messages) for density computation.</td></tr><tr><td>d_i</td><td>Density‑drop cue (rate_old → rate_new).</td></tr><tr><td>w_t,w_x,w_u,w_d</td><td>Feature weights (time/topic/turn/density).</td></tr><tr><td>γ</td><td>Boundary threshold.</td></tr><tr><td>cooldown</td><td>Min messages between cuts.</td></tr><tr><td>n_min,d_min</td><td>Micro‑merge minima (size/duration).</td></tr></table><h3>Prompt — Auto‑Tune (JSON‑only)</h3><pre><code>You must perform AUTO‑TUNED SESSIONIZER SELECTION per MASTER SPEC v1.0 (no simplifications).
+Run the Hybrid‑adaptive sessionizer over each parameter set in the provided GRID, compute S1..S7, then the composite Score.
+Return JSON ONLY: per‑run metrics & score, the WINNER, and a small preview of the winner’s sessions.
+
+INPUT
+{
+  "data": [ { "timestamp":"ISO8601", "sender":"str", "message":"str" }, ... ],
+  "grid": [
+    { "granularity":"fine",   "tau_min":1800, "gamma":1.2, "z_thresh":0.7, "cooldown":3 },
+    { "granularity":"medium", "tau_min":3600, "gamma":1.4, "z_thresh":0.7, "cooldown":3 },
+    { "granularity":"coarse", "tau_min":7200, "gamma":1.7, "z_thresh":0.7, "cooldown":4 }
+  ],
+  "fixed": { "q_gap":0.90, "win_small":10, "win_large":12, "runlen_thr":7, "turn_tau":1800,
+             "weights":{"w_time":1.0,"w_topic":1.2,"w_turn":0.7,"w_density":0.4},
+             "micro_merge":{"min_msgs":4,"min_duration":180} }
+}
+
+OUTPUT (JSON ONLY)
+{
+  "runs":[ { "params":{...}, "metrics":{"S1":...,"S2":...,"S3":...,"S4":{...},"S5":...,"S6":...,"S7":...}, "score": number } ],
+  "winner": { "params":{...}, "score": number,
+              "preview": { "sessions":[ { "session_id":int,"start":"ISO8601","end":"ISO8601",
+                           "duration_seconds":float,"n_messages":int,
+                           "boundary_reason":[ "time"|"topic"|"turn"|"density"|"soft" ] } ],
+                           "notes":[ "why this cut wins" ] } }
+}
+If input malformed, output { "error":"..." } only.</code></pre><hr/><h2 id='step-2'>Step 2 — Sessionize (Final Cut with θ*)</h2>
+<p><strong>Goal</strong> — Apply the Hybrid‑adaptive sessionizer once with θ*; lock boundaries.</p><p><strong>Outputs</strong> — Per‑message: g_i, τ_i, x_i, u_i, d_i, S_i, boundary flag, session_id. Per‑session: start, end, duration, n_messages, boundary_reason[].</p><p><strong>Typical defaults</strong> (overridden by Step‑1 if present): q_gap=0.90; τ_min=3600s; w_s=10; w_l=12; r_thr=7; τ_turn=1800s; γ=1.4; cooldown=3; n_min=4; d_min=180s; weights: w_t=1.0, w_x=1.2, w_u=0.7, w_d=0.4.</p><h3>Prompt — Sessionize (JSON‑only)</h3><pre><code>Follow the Sessionizing section of MASTER SPEC v1.0 exactly. Return JSON ONLY.
+INPUT
+data: [ {"timestamp":"ISO8601","sender":"string","message":"string"} ]
+CONFIG
+sessionizer_defaults: { q_gap:0.90, tau_min:<WINNER>, win_small:10, win_large:12, z_thresh:<WINNER>,
+  runlen_thr:7, turn_tau:1800, gamma:<WINNER>, cooldown:<WINNER>,
+  weights:{w_time:1.0,w_topic:1.2,w_turn:0.7,w_density:0.4},
+  micro_merge:{min_msgs:4,min_duration:180} }
+OUTPUT
+{ "messages":[...], "sessions":[...], "meta":{ "params":{...}, "notes":[...] } }</code></pre><hr/><h2 id='step-3'>Step 3 — Session QA & Annotation (Deterministic flags & links)</h2>
+<p><strong>Goal</strong> — Produce the annotation layer required for 28D extraction. No scoring here.</p><p><strong>Compute</strong> — message_norm; tokens W_i; token_count, exclaim_count, question_mark_count, has_ellipsis; flags (is_question, is_directive, is_hedge, has_empathy, is_repair, has_gratitude, has_apology, has_profanity, has_laughter, has_moral_values, has_planful, is_boilerplate); QA links (≤3 turns); Compliance links (≤5 turns); adj_jaccard_prev; hour_of_day.</p><h3>Prompt — Annotation (JSON‑only)</h3><pre><code>You are an Annotation & QA engine for chat sessions (STRICT). Given sessionized chat, produce an annotated layer for 28D extraction.
+OUTPUT MUST BE VALID JSON ONLY.
+
+INPUT
+{ "sessions":[ { "session_id":int,"start":"ISO8601","end":"ISO8601",
+  "messages":[{"index":int,"timestamp":"ISO8601","sender":"string","message":"raw text"}] } ] }
+
+METHOD (strict)
+- Keep message_raw; add message_norm; tokenize (words+emojis).
+- Derive counts & boolean flags; compute adjacency Jaccard; add hour_of_day.
+- Build links: QA (≤3 turns) and Compliance (≤5 turns); mark boilerplate.
+
+OUTPUT
+{ "annotated_sessions":[ ... per-message fields ... ], "meta":{"version":"pre28D_annotation_v1"} }</code></pre><hr/><h2 id='step-4'>Step 4 — Raw Metric Extraction (D01–D28, no scoring)</h2>
+<p><strong>Goal</strong> — Compute raw values and denominators; do NOT normalize/score.</p><h3>Representative formulas</h3><pre><code>Tempo & responsiveness
+  D01 median response latency (sec): median of first partner replies within session
+  D02 latency IQR
+  D03 quick‑reply rate:  # {ℓ < 600} / # {ℓ}
+  D04 directive→compliance median delay (≤5 turns)
+  D05 daypart entropy H = −Σ_h p_h log p_h
+
+Turn‑taking & structure
+  D06 alternation rate = # {sender_i ≠ sender_{i−1}} / (N−1)
+  D07 max run length
+  D08 session initiation share
+
+Closure & questions
+  D09 Q→A closure rate (≤3 turns)
+  D10 unanswered partner questions (≤6 turns)
+
+Lexical & affective
+  D11 median tokens/msg; D12 median emojis/msg; D13 exclaim rate; D14 ellipsis rate (mid‑opt);
+  D15 question rate; D16 hedging rate (mid‑opt); D17 gratitude+apology; D18 profanity (invert)
+
+Social moves & relationship work
+  D19 empathy; D20 repair; D21 directive; D22 compliance follow‑up; D23 reassurance‑seeking (invert)
+
+Organization & topics
+  D24 planful; D25 topic diversity entropy (cluster sessions by BoW cosine);
+  D26 within‑session cohesion = mean adjacency Jaccard
+
+Values & humor
+  D27 moral/values; D28 humor/play (laughter markers)</code></pre><h3>Prompt — Raw Extract (JSON‑only)</h3><pre><code>You are a RAW METRIC EXTRACTOR (strict). From annotated sessions, compute raw values and denominators for D01..D28. No normalization, no 1–5 scoring. JSON ONLY.
+
+INPUT: { "annotated_sessions":[ ... ] }
+
+OUTPUT
+{
+  "metrics_raw": {
+    "<speaker>": {
+      "D01": { "name":"median_response_latency_sec","value":number,"units":"seconds",
+               "events":{"latencies_sec":[...],"n_pairs":int},
+               "evidence":[{"session_id":int,"msg_index":int,"cue":"..."}] },
+      "... D02..D28 ..."
+    }
+  },
+  "session_level": { "topic_clusters": { "method":"bag_of_words_cosine",
+                     "clusters":[{"cluster_id":int,"session_ids":[...]}], "global_vocab_size":int } },
+  "meta": { "version":"raw_extract_v1" }
+}</code></pre><hr/><h2 id='step-5'>Step 5 — Session EDA (Descriptive Analytics)</h2>
+<p><strong>Goal</strong> — Exploratory/descriptive analytics + concise narrative.</p><p><strong>Key outputs</strong> — KPIs (sessions/week, messages/day, inter‑session gaps G_j = start_{j+1} − end_j); boundary mix; daypart histogram + H; per‑session table (duration, n, initiator, boundary_reason[], median/IQR latency, alternation, max_run, cohesion, question rate, compliance rate); weekly medians (duration, latency, alternation, cohesion) with trend flags; outliers; optional archetypes.</p><h3>Prompt — Session EDA (JSON‑only)</h3><pre><code>You are a Session EDA engine. Using sessions (and optional annotations/metrics_raw), produce descriptive analytics. Return JSON tables + a concise narrative string.
+
+INPUT: sessions (+ annotated/metrics_raw optional).
+OUTPUT: {"kpis":{...},"by_speaker":{...},"weekly":[...],"boundary_mix":{...},"daypart_hist":{...},
+         "sessions":[...],"outliers":{...},"archetypes":{...},"narrative":"...","meta":{"version":"session_EDA_v1"}}</code></pre><hr/><h2 id='step-6'>Step 6 — Human‑Centered Descriptive Stats (HC‑DS) + Digest</h2>
+<p><strong>Goal</strong> — Human‑meaningful labels and a compact digest.</p><h3>Label rules</h3><pre><code>Responsiveness (per speaker): robust within‑dyad z of D01 (median latency)
+  z = ( x − median_dyad ) / ( 1.4826 · MAD_dyad )
+  labels: snappy (z ≤ −0.5), typical (|z| < 0.5), laggy (z ≥ 0.5)
+
+Frequency (sessions/week): light (<8), steady (8–25), active (>25)
+
+Rhythm (inter‑session gaps dispersion): IQR/median → bursty (>0.8), regular (0.4–0.8), even (<0.4)
+
+Balance: shared if alternation ≥ 0.55 AND p95(max_run) ≤ 4; else one‑sided
+
+Closure: tight (≥0.75), okay (0.55–0.74), loose (<0.55)
+
+Follow‑through speed (D04 median): fast (≤10 min), normal (10–60 min), slow (>60 min)</code></pre><h3>Prompt — HC‑DS (JSON‑only)</h3><pre><code>You are a Human‑Centered Descriptive Stats engine (HC‑DS). Using sessions (+ optional annotated/metrics_raw), produce labeled KPIs and a compact digest. JSON ONLY.
+
+OUTPUT
+{ "hc_descriptives": {...}, "summary_points": {...}, "narrative":"...", "meta": { "version":"hc_ds_v1" } }</code></pre><hr/><h2 id='step-7'>Step 7 — 28 Dimensions Scoring (raw → 1–5)</h2>
+<p><strong>Goal</strong> — Normalize within dyad, apply inversions/mid‑opt, bin to 1–5, enforce confidence.</p><h3>Equations</h3><pre><code>Robust within‑dyad z:
+  z = ( x − median_dyad ) / ( 1.4826 · MAD_dyad )
+  if MAD_dyad = 0 → use dyad percentiles
+
+Inversions (lower = better):
+  𝕀 = { D01, D02, D04, D07, D10, D18, D23 }
+  use z' = −z for D ∈ 𝕀
+
+Mid‑optimum metrics:
+  D14 (ellipsis), D16 (hedging)
+  m = 1 − min(1, |z| / 2)   # midness as goodness
+
+Binning (1–5):
+  5 if ≥ 1.0
+  4 if 0.5–<1.0
+  3 if −0.5–<0.5
+  2 if −1.0–≤−0.5
+  1 if ≤ −1.0
+
+Confidence:
+  if speaker has <5 sessions OR <100 messages → cap confidence ≤ 2 and shrink scores toward 3 unless extreme evidence.</code></pre><hr/><h2 id='step-8'>Step 8 — 13 Traits Mapping (28D → 13T)</h2>
+<p><strong>Goal</strong> — Weighted composites of (inverted/midness‑handled) Z_D → latent Z_T → 1–5.</p><h3>Examples</h3><pre><code>T01 Extraversion:
+  Z_T01 = 0.25·Z_D08 + 0.20·Z_D15 + 0.15·Z_D11 + 0.15·Z_D12 + 0.10·Z_D13 + 0.10·Z_D06 − 0.05·Z_D01
+
+T06 Attachment (1 = avoidant, 5 = anxious):
+  Z_anx   = ( Z_D23 + Z_D03 + Z_D15 ) / 3
+  Z_avoid = ( −Z_D08 + Z_D01 − Z_D12 − Z_D19 ) / 4
+  Z_T06   = Z_anx − Z_avoid
+
+(Other traits use the fixed weights defined in the spec; same 1–5 binning applies.)</code></pre><hr/><h2 id='step-9'>Step 9 — Couple‑Facing Session Briefs (optional)</h2>
+<p><strong>Goal</strong> — Per‑session human layer: dials (tone/energy/balance/clarity), gist, decisions/owners, open loops, short quotes, and one gentle nudge. No new scoring.</p><hr/><h2 id='step-10'>Step 10 — Final Couple Summary (Flags + Counselor Summary + Next Steps)</h2>
+<p><strong>Goal</strong> — Produce Green/Red flags, a concise counselor‑style overview, and deterministic next steps mapped from red codes.</p><p><strong>Selection &amp; ranking</strong> — GREEN: score ≥ 4 &amp; confidence ≥ 2; RED: score ≤ 2 &amp; confidence ≥ 2; order by |z|.</p><h3>Prompt — Final Summary (JSON‑only)</h3><pre><code>You are the FINAL COUPLE SUMMARY engine. Using 28D scores (±13T, ±HC‑DS), produce JSON: green_flags, red_flags, watchlist, overall_summary (120–180 words), next_steps, notes, meta. Do NOT alter upstream results.
+
+INPUT
+{
+  "window": {"start":"YYYY-MM-DD","end":"YYYY-MM-DD"},
+  "scores_28D": { "<speaker>": [ { "code":"D##","name":"...", "score_1to5":int, "z":number, "confidence_1to3":int, "evidence":[...] }, ... ] },
+  "traits_13T": { "<speaker>": [ { "name":"...", "score_1to5":int, "z":number, "confidence_1to3":int, "drivers":[...], "evidence":[...] } ] } | null,
+  "hc_descriptives": { ... } | null,
+  "summary_points": { ... } | null
+}
+
+OUTPUT (JSON ONLY)
+{
+  "final_summary": {
+    "window": {"start":"YYYY-MM-DD","end":"YYYY-MM-DD"},
+    "green_flags": [ ... ],
+    "red_flags":   [ ... ],
+    "watchlist":   [ ... ],
+    "overall_summary": "120–180 words...",
+    "next_steps": [ { "target_codes":["D09"], "goal":"...", "micro_habit":"...", "owner":"both", "cadence":"...", "success_signal":"..." } ],
+    "notes":[ "Behavior-only analysis; no diagnosis.", "If event counts <10, treat scores as tentative." ],
+    "meta":{ "version":"final_couple_summary_v1", "sources":["28D","13T(optional)","HC-DS"],
+             "selection_rules":"green: score≥4; red: score≤2; rank by |z|; confidence≥2" }
+  }
+}</code></pre><hr/><h2 id='glossary'>Global Symbol Glossary</h2>
+<table><tr><th>Symbol</th><th>Definition</th></tr><tr><td>i</td><td>Message index (chronological).</td></tr><tr><td>t_i</td><td>Timestamp (sec).</td></tr><tr><td>g_i</td><td>Inter‑message gap (sec) = t_i − t_{i−1}.</td></tr><tr><td>τ_i</td><td>Adaptive local gap threshold.</td></tr><tr><td>τ_min</td><td>Floor for τ_i.</td></tr><tr><td>q_gap</td><td>Quantile used to compute τ_i.</td></tr><tr><td>w, w_s, w_l</td><td>Window sizes for rolling stats (time/topic).</td></tr><tr><td>W_i</td><td>Token set (words+emojis) for message i.</td></tr><tr><td>J</td><td>Adjacency Jaccard overlap.</td></tr><tr><td>x_i</td><td>Topic valley strength (≥0).</td></tr><tr><td>u_i</td><td>Turn‑taking cue (0, 0.5, 1).</td></tr><tr><td>d_i</td><td>Density‑drop cue ∈ [0,1].</td></tr><tr><td>S_i</td><td>Per‑message boundary score.</td></tr><tr><td>γ</td><td>Boundary threshold.</td></tr><tr><td>cooldown</td><td>Minimum messages between boundaries.</td></tr><tr><td>r_thr</td><td>Run‑length threshold for long monologues.</td></tr><tr><td>τ_turn</td><td>Lull threshold for turn‑based cue.</td></tr><tr><td>n_min, d_min</td><td>Micro‑merge minima (size/duration).</td></tr><tr><td>H</td><td>Entropy; H = −Σ p log p.</td></tr><tr><td>median, IQR, MAD</td><td>Robust statistics; 1.4826·MAD = robust scale.</td></tr><tr><td>z</td><td>Robust within‑dyad z‑score.</td></tr><tr><td>m</td><td>Midness (D14, D16).</td></tr></table></body></html>

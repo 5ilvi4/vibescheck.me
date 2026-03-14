@@ -1,0 +1,434 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width, initial-scale=1'/><title>MASTER SPEC v1.0 Extensions — Stage Prediction & Adaptive Narration</title><style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","DejaVu Sans","Noto Sans",Arial,sans-serif;line-height:1.55;color:#111;background:#fff;margin:32px}
+h1,h2,h3{line-height:1.25;margin:1.6em 0 .6em}
+h1{font-size:1.9rem} h2{font-size:1.35rem} h3{font-size:1.1rem;color:#333}
+p,li{font-size:1rem}
+.code,pre code{font-family:"SFMono-Regular","DejaVu Sans Mono",Consolas,Monaco,"Liberation Mono","Courier New",monospace}
+pre{background:#f6f8fa;border:1px solid #e5e7eb;border-radius:10px;padding:14px;overflow:auto}
+code{font-size:.95rem}
+hr{border:none;border-top:1px solid #e5e7eb;margin:28px 0}
+.small{color:#666;font-size:.9rem}
+table{width:100%;border-collapse:collapse;margin:12px 0}
+th,td{border:1px solid #e5e7eb;padding:8px;vertical-align:top;font-size:.95rem}
+th{background:#f9fafb;text-align:left}
+.kicker{color:#6b7280;font-size:1rem;margin-top:-6px}
+.toc{background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px}
+blockquote{border-left:3px solid #e5e7eb;padding-left:12px;color:#374151;margin:12px 0}
+.stage-box{background:#f0f9ff;border:2px solid #0284c7;border-radius:8px;padding:10px;margin:10px 0}
+.narrative-ex{background:#fefce8;border:1px solid #facc15;border-radius:8px;padding:10px;margin:10px 0;font-style:italic}
+</style></head><body>
+
+<h1>MASTER SPEC v1.0 Extensions — Pipelines 11 & 12</h1>
+<p class='kicker'>Relationship Stage Prediction & Stage-Adaptive Narrative Generation</p>
+<p class='small'>Extension Date: 2025-09-27 | Integrates with existing 28D→13T pipeline</p>
+
+<div class='toc'><strong>New Pipeline Components</strong><ol>
+<li><a href='#step-11'>Step 11 — Relationship Stage Prediction (RSP)</a></li>
+<li><a href='#step-12'>Step 12 — Stage-Adaptive Narrative Engine (SANE)</a></li>
+<li><a href='#integration'>Integration Points</a></li>
+<li><a href='#glossary-ext'>Extended Glossary</a></li>
+</ol></div>
+
+<hr/>
+
+<h2 id='step-11'>Step 11 — Relationship Stage Prediction (RSP)</h2>
+<p><strong>Goal</strong> — Classify relationship into one of 7 developmental stages using multi-modal evidence from 28D scores, temporal patterns, and linguistic markers.</p>
+
+<h3>Stage Taxonomy (Modified Knapp-Levinger Hybrid)</h3>
+<div class='stage-box'>
+<strong>RS1: Initiating</strong> (0-3 months typical)<br/>
+• Low session frequency (<5/week), high question rates (D15>4), formal language<br/>
+• Markers: High hedging (D16), low profanity (D18≈5), low empathy depth (D19<3)<br/>
+
+<strong>RS2: Experimenting</strong> (1-6 months)<br/>
+• Increasing frequency (5-15/week), topic exploration (D25>4), testing boundaries<br/>
+• Markers: Rising emoji use (D12↑), question-answer balance improving (D09>3)<br/>
+
+<strong>RS3: Intensifying</strong> (3-12 months)<br/>
+• High frequency (15-30/week), emotional disclosure, future planning (D24>4)<br/>
+• Markers: High empathy (D19>4), gratitude expression (D17>3.5), moral alignment (D27>3)<br/>
+
+<strong>RS4: Integrating</strong> (6-24 months)<br/>
+• Stable high frequency (20-35/week), shared routines, couple identity<br/>
+• Markers: Balanced initiation (D08≈3), high compliance (D22>4), low reassurance-seeking (D23>3.5)<br/>
+
+<strong>RS5: Bonding</strong> (12+ months)<br/>
+• Efficient communication, implicit understanding, established patterns<br/>
+• Markers: Quick responses (D01>4), high alternation (D06>4), tight closure (D09>4.5)<br/>
+
+<strong>RS6: Differentiating</strong> (variable timing)<br/>
+• Autonomy assertion, boundary renegotiation (can be healthy or problematic)<br/>
+• Markers: Declining frequency, increased directives (D21), variable compliance (D22)<br/>
+
+<strong>RS7: Maintenance/Repair</strong> (ongoing)<br/>
+• Active relationship work, conscious effort<br/>
+• Markers: High repair attempts (D20>4), planfulness (D24>4), gratitude (D17>4)
+</div>
+
+<h3>Multi-Evidence Bayesian Classification</h3>
+<pre><code>Stage posterior probability:
+  P(RS_k | E) ∝ P(RS_k) · ∏_j P(E_j | RS_k)
+
+Evidence sources E:
+  E_temporal: duration since first message, trajectory slopes
+  E_frequency: sessions/week, messages/day patterns  
+  E_28D: dimension score profiles (weighted by confidence)
+  E_13T: trait configurations
+  E_linguistic: vocabulary sophistication, pronoun shifts (I→we)
+  E_daypart: temporal coupling (synchronized schedules)
+  E_repair: conflict→resolution sequences
+
+Stage-specific likelihoods (learned from training corpus):
+  P(D_i = v | RS_k) ~ Beta(α_ik, β_ik) for each dimension score
+  P(freq | RS_k) ~ Gamma(shape_k, rate_k)
+  P(duration | RS_k) ~ LogNormal(μ_k, σ_k)
+
+Confidence calibration:
+  conf_stage = max_k P(RS_k | E) / (1 + entropy(P))
+  If conf_stage < 0.65 → report top-2 stages
+  If trajectory unstable → flag as "transitional"
+
+Trajectory analysis (sliding 4-week windows):
+  Δ_stage = stage_current - stage_{4wk_ago}
+  velocity = |Δ_stage| / 4 weeks
+  direction = sign(Δ_stage)
+  stability = 1 - std(stage_history) / 3</code></pre>
+
+<h3>Special Detectors</h3>
+<pre><code>Crisis Detection:
+  if (D09_score ≤ 2 AND D10_count > 5 AND D20_score ≤ 2):
+    flag "relationship_crisis"
+    override stage → "RS6_problematic" or "needs_intervention"
+
+Honeymoon Detector:
+  if (duration < 3mo AND all(D_scores > 3.5) AND freq > 30/week):
+    flag "honeymoon_phase"
+    adjust predictions with skepticism factor 0.7
+
+Long-Distance Detector:
+  if (daypart_coupling < 0.3 AND session_gaps > 12hr regularly):
+    apply LDR-specific stage model with adjusted thresholds
+
+Established Couple Detector:
+  if (duration > 2yr AND velocity < 0.1 AND stability > 0.8):
+    focus on maintenance patterns rather than development</code></pre>
+
+<h3>Prompt — Stage Prediction (JSON-only)</h3>
+<pre><code>You are a Relationship Stage Predictor using Bayesian multi-evidence classification per MASTER SPEC v1.0 Extension.
+Analyze 28D scores, temporal patterns, and linguistic markers to classify into RS1-RS7.
+Return JSON ONLY with probabilities, trajectory, and confidence-calibrated predictions.
+
+INPUT
+{
+  "28D_scores": {...},
+  "13T_scores": {...},
+  "temporal": {"first_message":"ISO8601", "current":"ISO8601", "frequency_history":[...]},
+  "sessions": [...],
+  "linguistic_features": {"pronoun_ratio":float, "vocab_sophistication":float, "we_usage":float}
+}
+
+OUTPUT (JSON ONLY)
+{
+  "stage_prediction": {
+    "primary": {"stage":"RS#", "name":"...", "probability":float, "confidence":float},
+    "secondary": {"stage":"RS#", "name":"...", "probability":float} | null,
+    "distribution": [{"stage":"RS1","prob":float}, ...],
+    "trajectory": {
+      "velocity":float, "direction":"advancing|stable|regressing",
+      "stability":float, "projected_next":"RS#"
+    },
+    "flags": ["honeymoon_phase"|"crisis"|"LDR"|"transitional"|"established"],
+    "evidence": {
+      "strongest_indicators": [{"dimension":"D##", "value":float, "supports":"RS#"}],
+      "temporal_fit": float,
+      "linguistic_fit": float
+    }
+  },
+  "meta": {"model":"knapp_levinger_hybrid_v1", "confidence_threshold":0.65}
+}</code></pre>
+
+<hr/>
+
+<h2 id='step-12'>Step 12 — Stage-Adaptive Narrative Engine (SANE)</h2>
+<p><strong>Goal</strong> — Transform analytical outputs into deeply personalized, stage-appropriate narratives that resonate with the couple's current relationship phase.</p>
+
+<h3>Narrative Adaptation Framework</h3>
+
+<h4>Stage-Specific Communication Strategies</h4>
+<table>
+<tr><th>Stage</th><th>Tone</th><th>Focus</th><th>Depth</th><th>Examples</th></tr>
+<tr>
+<td><strong>RS1: Initiating</strong></td>
+<td>Encouraging, Light</td>
+<td>Building comfort, reducing anxiety</td>
+<td>Surface-level insights</td>
+<td>"You're both showing healthy curiosity about each other"</td>
+</tr>
+<tr>
+<td><strong>RS2: Experimenting</strong></td>
+<td>Playful, Exploratory</td>
+<td>Discovery patterns, compatibility hints</td>
+<td>Moderate insights</td>
+<td>"Your conversation styles are beginning to sync up beautifully"</td>
+</tr>
+<tr>
+<td><strong>RS3: Intensifying</strong></td>
+<td>Warm, Validating</td>
+<td>Emotional connection, vulnerability</td>
+<td>Deeper patterns</td>
+<td>"The way you both prioritize understanding each other during challenging topics shows remarkable emotional maturity"</td>
+</tr>
+<tr>
+<td><strong>RS4: Integrating</strong></td>
+<td>Collaborative, Future-oriented</td>
+<td>Team dynamics, shared goals</td>
+<td>Systems-level insights</td>
+<td>"Your communication has evolved into a sophisticated dance where you anticipate each other's needs"</td>
+</tr>
+<tr>
+<td><strong>RS5: Bonding</strong></td>
+<td>Celebratory, Reflective</td>
+<td>Efficiency, implicit understanding</td>
+<td>Nuanced patterns</td>
+<td>"You've developed your own communication shorthand—a private language of care"</td>
+</tr>
+<tr>
+<td><strong>RS6: Differentiating</strong></td>
+<td>Balanced, Non-judgmental</td>
+<td>Individual growth within couple</td>
+<td>Careful framing</td>
+<td>"This phase of establishing individual boundaries while maintaining connection is a sign of relationship maturity"</td>
+</tr>
+<tr>
+<td><strong>RS7: Maintenance</strong></td>
+<td>Appreciative, Growth-minded</td>
+<td>Continuous improvement</td>
+<td>Meta-patterns</td>
+<td>"Your commitment to relationship maintenance shows in these small daily gestures"</td>
+</tr>
+</table>
+
+<h3>Narrative Generation Algorithm</h3>
+<pre><code>SANE Pipeline:
+1. Context Assembly
+   - Stage classification (RS_k)
+   - Confidence level (high/medium/low)
+   - Green/red flag distribution
+   - Couple-specific vocabulary extraction
+   - Cultural/contextual markers
+
+2. Narrative Structure Selection
+   Structure_type = f(stage, flag_severity, confidence)
+   
+   if crisis_detected:
+     structure = "supportive_intervention"
+   elif honeymoon_phase:
+     structure = "grounded_optimism"
+   elif RS ∈ {RS1, RS2}:
+     structure = "discovery_narrative"
+   elif RS ∈ {RS3, RS4, RS5}:
+     structure = "depth_narrative"
+   else:
+     structure = "maintenance_narrative"
+
+3. Content Customization
+   vocabulary_level = f(education_markers, message_complexity)
+   metaphor_family = extract_dominant_themes(messages)
+   humor_calibration = min(D28_score, stage_appropriate_max)
+   
+4. Insight Layering
+   Layer 1: Behavioral observation (what)
+   Layer 2: Pattern identification (how)  
+   Layer 3: Meaning construction (why)
+   Layer 4: Growth opportunity (what next)
+   
+   depth = f(stage, confidence, session_count)
+   include_layers = [1 : min(4, depth)]
+
+5. Personalization Injection
+   - Mirror couple's language patterns
+   - Reference specific memorable exchanges
+   - Use timing patterns (e.g., "your Thursday evening check-ins")
+   - Include couple-specific inside references (detected from repeated phrases)</code></pre>
+
+<h3>Dynamic Content Templates</h3>
+
+<div class='narrative-ex'>
+<strong>RS1 Example (Initiating):</strong><br/>
+"You're both navigating the delicate dance of getting to know each other, and the data shows you're doing it with grace. [Speaker A], your questions show genuine curiosity without overwhelming, while [Speaker B], your thoughtful responses—typically within 15 minutes—show you're engaged and interested. Small tip: Try sharing a funny story next time; humor can be a wonderful bridge in these early conversations."
+</div>
+
+<div class='narrative-ex'>
+<strong>RS4 Example (Integrating):</strong><br/>
+"Your communication has evolved into something quite remarkable. Looking at your patterns over the past month, you've developed what I call 'anticipatory responsiveness'—[Speaker A] tends to check in right before [Speaker B]'s stressful Wednesday meetings, and [Speaker B] consistently creates space for deeper conversations on Sunday evenings. This isn't just talking; it's choreographed caring. One area for growth: When discussing finances (noticed 3 instances), you both tend to hedge more than usual. Consider establishing a 'money talk ritual' where this important topic gets the same confident treatment as your other communications."
+</div>
+
+<div class='narrative-ex'>
+<strong>Crisis Mode Example:</strong><br/>
+"I notice some patterns that suggest you're both going through a challenging period. Over the past two weeks, questions are going unanswered 40% more often than your usual pattern, and repair attempts—which you're actually quite good at normally—aren't landing as effectively. This isn't about blame; stress affects communication in predictable ways. Here's what might help right now: [specific, actionable micro-intervention based on their strongest historical patterns]."
+</div>
+
+<h3>Sentiment Calibration Matrix</h3>
+<pre><code>sentiment_score = weighted_sum([
+  0.3 * stage_progression_sentiment(Δ_stage, velocity),
+  0.2 * flag_balance(n_green / max(n_red, 1)),
+  0.2 * improvement_trajectory(Δ_28D_scores),
+  0.15 * consistency_score(session_variance),
+  0.15 * engagement_level(response_rates, session_freq)
+])
+
+if sentiment_score > 0.7:
+  tone_modifier = "celebratory"
+elif sentiment_score > 0.4:
+  tone_modifier = "encouraging"  
+elif sentiment_score > 0.1:
+  tone_modifier = "constructive"
+else:
+  tone_modifier = "supportive"</code></pre>
+
+<h3>Adaptive Metaphor Engine</h3>
+<pre><code>Detected metaphor families (from couple's language):
+- Nature: "weathering storms", "growing", "seasons"
+- Construction: "building", "foundation", "framework"
+- Journey: "path", "destination", "milestones"
+- Music: "rhythm", "harmony", "tempo"
+- Sports: "teamwork", "goals", "practice"
+
+Metaphor selection:
+preferred_family = max_frequency(couple_metaphors)
+stage_appropriate = metaphor_db[stage][preferred_family]
+Insert naturally, max 2 per narrative section</code></pre>
+
+<h3>Prompt — Stage-Adaptive Narrative (JSON-only)</h3>
+<pre><code>You are SANE (Stage-Adaptive Narrative Engine). Transform analytical outputs into deeply personalized, 
+stage-appropriate narratives. Generate multiple narrative components tailored to the relationship stage.
+Return JSON ONLY with structured narratives and customization parameters.
+
+INPUT
+{
+  "stage": {"primary":"RS#", "confidence":float},
+  "28D_summary": {...},
+  "green_flags": [...],
+  "red_flags": [...],
+  "memorable_exchanges": [{"excerpt":"...", "context":"...", "significance":"..."}],
+  "couple_vocabulary": {"frequent_phrases":[], "pet_names":[], "inside_jokes":[]},
+  "improvement_areas": [...]
+}
+
+OUTPUT (JSON ONLY)
+{
+  "narratives": {
+    "executive_summary": {
+      "text": "60-80 words capturing relationship essence",
+      "tone": "celebratory|encouraging|constructive|supportive",
+      "metaphor_family": "nature|construction|journey|music|sports"
+    },
+    "strengths_narrative": {
+      "text": "120-150 words on what's working well",
+      "specific_examples": [{"pattern":"...", "evidence":"...", "impact":"..."}],
+      "personalization_level": "high|medium|low"
+    },
+    "growth_narrative": {
+      "text": "100-130 words on opportunities",
+      "framing": "challenge|opportunity|experiment|exploration",
+      "actionable_suggestions": [
+        {
+          "suggestion": "specific behavior",
+          "rationale": "why it matters for your stage",
+          "implementation": "how to start today",
+          "success_metric": "how you'll know it's working"
+        }
+      ]
+    },
+    "stage_transition_narrative": {
+      "text": "80-100 words on relationship trajectory",
+      "current_stage_validation": "what's normal and healthy about where you are",
+      "next_stage_preview": "what to expect as you grow" | null
+    },
+    "weekly_reflection_prompts": [
+      {
+        "prompt": "stage-appropriate question for couple discussion",
+        "purpose": "hidden therapeutic goal",
+        "follow_up": "how to use their answer"
+      }
+    ]
+  },
+  "customization_metadata": {
+    "vocabulary_complexity": 1-5,
+    "emotional_depth": 1-5,
+    "humor_level": 0-3,
+    "directness": 1-5,
+    "inspiration_vs_instruction": float,
+    "couple_specific_references": ["incorporated elements"],
+    "cultural_adaptations": ["applied modifications"]
+  },
+  "delivery_recommendations": {
+    "optimal_time": "day_time based on their patterns",
+    "format": "combined|separate|discussion_starter",
+    "follow_up_timing": "days until next insight"
+  }
+}</code></pre>
+
+<hr/>
+
+<h2 id='integration'>Integration Points with Master Pipeline</h2>
+
+<h3>Data Flow</h3>
+<pre><code>Existing Pipeline (1-10) → Stage Prediction (11) → Narrative Engine (12)
+
+Required inputs from upstream:
+- Step 7: 28D scores (with confidence)
+- Step 8: 13T mappings  
+- Step 9: Session briefs (memorable moments)
+- Step 10: Summary flags
+
+New outputs for downstream:
+- Relationship stage classification
+- Personalized narratives by stage
+- Adaptive coaching recommendations
+- Predictive trajectory modeling</code></pre>
+
+<h3>Feedback Loop Architecture</h3>
+<pre><code>Longitudinal Learning:
+- Store: (couple_id, timestamp, stage_predicted, stage_confirmed)
+- Update: Bayesian priors P(RS_k) based on confirmation data
+- Refine: Stage transition probabilities P(RS_j | RS_i, Δt)
+- Personalize: Couple-specific narrative effectiveness scores
+
+A/B Testing Framework:
+- Vary: narrative_structure, metaphor_family, depth_level
+- Measure: engagement (read_time, shares, implementation_rate)
+- Optimize: maximize(engagement * relationship_improvement)</code></pre>
+
+<hr/>
+
+<h2 id='glossary-ext'>Extended Glossary</h2>
+<table>
+<tr><th>Symbol/Term</th><th>Definition</th></tr>
+<tr><td>RS_k</td><td>Relationship Stage k ∈ {1..7}</td></tr>
+<tr><td>P(RS_k | E)</td><td>Posterior probability of stage given evidence</td></tr>
+<tr><td>E_temporal</td><td>Temporal evidence (duration, patterns)</td></tr>
+<tr><td>E_28D</td><td>Evidence from 28 dimension scores</td></tr>
+<tr><td>conf_stage</td><td>Stage classification confidence</td></tr>
+<tr><td>Δ_stage</td><td>Stage progression over time window</td></tr>
+<tr><td>velocity</td><td>Rate of stage change</td></tr>
+<tr><td>SANE</td><td>Stage-Adaptive Narrative Engine</td></tr>
+<tr><td>metaphor_family</td><td>Detected dominant metaphor class</td></tr>
+<tr><td>tone_modifier</td><td>Sentiment-based narrative adjustment</td></tr>
+<tr><td>depth_level</td><td>Layering of insights (1-4)</td></tr>
+<tr><td>honeymoon_phase</td><td>Early relationship idealization flag</td></tr>
+<tr><td>crisis_mode</td><td>Relationship distress detection</td></tr>
+<tr><td>LDR</td><td>Long-distance relationship flag</td></tr>
+</table>
+
+<h3>Implementation Notes</h3>
+<ul>
+<li>Stage prediction confidence threshold: 0.65 minimum for single-stage reporting</li>
+<li>Narrative regeneration frequency: Weekly or upon significant stage velocity change</li>
+<li>Personalization cache: Store couple-specific vocabulary for 90 days</li>
+<li>Privacy: All memorable exchanges must be scrambled in logs</li>
+<li>Fallback: If stage confidence &lt;0.5, use generic "relationship journey" narrative</li>
+<li>Ethics: Never diagnose psychological conditions; focus on communication patterns only</li>
+</ul>
+
+</body></html>
